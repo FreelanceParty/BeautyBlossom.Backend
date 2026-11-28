@@ -10,7 +10,7 @@ const customDataSchema = Joi.object({
 
 const sendSchema = Joi.object({
 	event_name:       Joi.string().required(),
-	event_time:       Joi.number().required(),
+	event_time:       Joi.number().optional(),
 	event_id:         Joi.string().required(),
 	event_source_url: Joi.string().uri().required(),
 	user_data:        Joi.object().optional(),

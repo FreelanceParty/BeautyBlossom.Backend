@@ -3,6 +3,9 @@ node_modules/
 .env.local
 .env.production
 .env.staging
+migration-dump/
+.env.prod-new
+.env.prod-old
 .config.js
 /.idea
 
