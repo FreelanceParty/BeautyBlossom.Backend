@@ -1,12 +1,22 @@
 const multer = require("multer");
 const path = require("path");
+const fs = require("fs");
+const os = require("os");
+
+function resolveEmailUploadDir() {
+	for (const dir of ["/var/public/uploads", path.join(os.tmpdir(), "bb-uploads")]) {
+		try {
+			fs.mkdirSync(dir, {recursive: true});
+			return dir;
+		} catch (e) {}
+	}
+	return os.tmpdir();
+}
 
 // --- 1. Конфігурація для Email (використовує diskStorage та array) ---
 const storageEmail = multer.diskStorage({
 	destination: function (req, file, cb) {
-		const apiURL = "/var/public/uploads";
-		// const apiURL = "public/uploads";
-		cb(null, apiURL);
+		cb(null, resolveEmailUploadDir());
 	},
 	filename:    function (req, file, cb) {
 		cb(null, Date.now() + path.extname(file.originalname));

@@ -1,6 +1,5 @@
 const {ctrlWrapper} = require("../helpers");
 const fs = require("fs");
-const path = require("path");
 
 const mailer = require("./mailer");
 
@@ -46,7 +45,7 @@ async function sendEmail(paths, req, res) {
 		});
 
 		console.log("Email is sent:", result);
-		deleteOldImages();
+		deleteUploadedFiles(paths);
 
 		return {message: "Email is sent, please check the inbox", success: true};
 	} catch (error) {
@@ -62,23 +61,15 @@ async function sendEmail(paths, req, res) {
 	}
 }
 
-function deleteOldImages() {
-	const directory = "/var/public/uploads";
-	// const directory = "public/uploads";
-	fs.readdir(directory, (err, files) => {
-		if (err) {
-			throw err;
-		}
-
-		for (const file of files) {
-			fs.unlink(path.join(directory, file), (err) => {
-				if (err) {
-					throw err;
-				}
-				console.log(`Deleted file: ${file}`);
-			});
-		}
-	});
+function deleteUploadedFiles(paths) {
+	for (const file of paths || []) {
+		if (!file.path) continue;
+		fs.unlink(file.path, (err) => {
+			if (err && err.code !== "ENOENT") {
+				console.log(`Failed to delete ${file.path}:`, err.message);
+			}
+		});
+	}
 }
 
 module.exports = {
