@@ -40,6 +40,7 @@ const toMeiliGoodsDoc = (doc) => {
 		availability: obj.availability,
 		new: obj.new,
 		sale: obj.sale,
+		christmasGlow: obj.christmasGlow,
 		filterTagIds: obj.filterTagIds,
 	};
 };

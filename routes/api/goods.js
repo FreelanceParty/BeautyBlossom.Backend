@@ -2,7 +2,7 @@ const express = require("express");
 
 const ctrl = require("../../controllers/goods");
 
-const {validateBody, authenticate, requireAdmin} = require("../../middlewares");
+const {validateBody, authenticate, optionalAuthenticate, requireAdmin} = require("../../middlewares");
 const {uploadImportFile} = require("../../middlewares/upload");
 
 const {schemas} = require("../../models/goods");
@@ -15,15 +15,15 @@ router.post("/import/apply", authenticate, requireAdmin, uploadImportFile, ctrl.
 router.get("/googlefeed", ctrl.getXML);
 router.get("/products", ctrl.getCSV);
 
-router.get("/search", ctrl.search);
-router.get("/findByBrandName/:brandName", ctrl.findByBrandName);
-router.get("/findByCategory/:category", ctrl.findByCategory);
+router.get("/search", optionalAuthenticate, ctrl.search);
+router.get("/findByBrandName/:brandName", optionalAuthenticate, ctrl.findByBrandName);
+router.get("/findByCategory/:category", optionalAuthenticate, ctrl.findByCategory);
 
-router.get("/fetchPage", ctrl.fetchPage);
-router.get("/recommended", ctrl.getRecommended);
+router.get("/fetchPage", optionalAuthenticate, ctrl.fetchPage);
+router.get("/recommended", optionalAuthenticate, ctrl.getRecommended);
 
-router.get("/", ctrl.getAll);
-router.get("/:id", ctrl.getById);
+router.get("/", optionalAuthenticate, ctrl.getAll);
+router.get("/:id", optionalAuthenticate, ctrl.getById);
 
 router.post("/", authenticate, requireAdmin, validateBody(schemas.addSchema), ctrl.add);
 

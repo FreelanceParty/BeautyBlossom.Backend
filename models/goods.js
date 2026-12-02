@@ -52,6 +52,10 @@ const goodsSchema = new Schema({
 		type:    Boolean,
 		default: false,
 	},
+	christmasGlow:  {
+		type:    Boolean,
+		default: false,
+	},
 	category:       String,
 	subCategory:    String,
 	subSubCategory: String,
@@ -83,6 +87,7 @@ const addSchema = Joi.object({
 	images:       Joi.string().required(),
 	new:          Joi.boolean().default(false),
 	sale:         Joi.boolean().required(),
+	christmasGlow: Joi.boolean().default(false),
 	country:      Joi.string().required(),
 	availability: Joi.string(),
 	title:        Joi.string(),

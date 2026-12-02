@@ -9,6 +9,7 @@ const {transliterate} = require("../utils/transliterate");
 const sendTelegramMessage = require("../helpers/telegram");
 const {getGoodsIndex, toMeiliGoodsDoc} = require("../helpers/meili");
 const {buildImportReport, capReport} = require("../helpers/goodsImport");
+const {isWholesaleViewer, hideRetailOnly} = require("../helpers/retailOnly");
 
 const parseBool = (value) => {
 	if (value === undefined) {
@@ -189,6 +190,8 @@ const getAll = async (req, res) => {
 			}
 		}
 
+		hideRetailOnly(req, query);
+
 		// ==== PAGINATION ====
 		const skip = (parseInt(page) - 1) * parseInt(limit);
 
@@ -252,6 +255,7 @@ const fetchPage = async (req, res) => {
 			      limit,
 			      sale,
 			      new: isNew,
+			      christmasGlow,
 			      inStock,
 			      onlyAvailable,
 			      sort = "default",
@@ -275,6 +279,13 @@ const fetchPage = async (req, res) => {
 		if (newBool !== undefined) {
 			query.new = newBool;
 		}
+
+		const christmasBool = parseBool(christmasGlow);
+		if (christmasBool === true) {
+			query.christmasGlow = true;
+		}
+
+		hideRetailOnly(req, query);
 
 		const onlyAvailableBool = parseBool(onlyAvailable);
 		if (onlyAvailableBool === true) {
@@ -349,6 +360,7 @@ const getRecommended = async (req, res) => {
 		if (exclude !== undefined && !Number.isNaN(exclude)) {
 			match.id = {$ne: exclude};
 		}
+		hideRetailOnly(req, match);
 
 		const goods = await Goods.aggregate([
 			{$match: match},
@@ -412,7 +424,7 @@ const getById = async (req, res) => {
 		} else if (isValidObjectId(id)) {
 			result = await Goods.findById(id);
 		}
-		if (!result) {
+		if (!result || (result.christmasGlow && isWholesaleViewer(req.user))) {
 			throw HttpError(404, "Not found");
 		}
 		res.json(result);
@@ -678,12 +690,15 @@ const search = async (req, res) => {
 			const result = await index.search(query, {
 				limit: Math.min(parseInt(limit) || 40, 200),
 			});
+			if (isWholesaleViewer(req.user)) {
+				result.hits = result.hits.filter((hit) => !hit.christmasGlow);
+			}
 			return res.json(result);
 		}
 
 		const words = query.split(/\s+/).filter(Boolean);
 		const and = words.map((w) => ({name: {$regex: escapeRegExp(w), $options: "i"}}));
-		const goods = await Goods.find({$and: and}).limit(
+		const goods = await Goods.find(hideRetailOnly(req, {$and: and})).limit(
 			Math.min(parseInt(limit) || 40, 200)
 		);
 		res.json({hits: goods, query});
@@ -848,9 +863,9 @@ const getXML = async (req, res) => {
 const findByBrandName = async (req, res) => {
 	try {
 		const {brandName} = req.params;
-		const result = await Goods.find({
+		const result = await Goods.find(hideRetailOnly(req, {
 			brand: {$regex: escapeRegExp(brandName), $options: "i"}
-		});
+		}));
 		res.json(result);
 	} catch (e) {
 		await sendTelegramMessage(
@@ -866,13 +881,13 @@ const findByCategory = async (req, res) => {
 	try {
 		const {category} = req.params;
 		const regex = new RegExp(escapeRegExp(category), "i");
-		const result = await Goods.find({
+		const result = await Goods.find(hideRetailOnly(req, {
 			$or: [
 				{category: regex},
 				{subCategory: regex},
 				{subSubCategory: regex},
 			],
-		});
+		}));
 		res.json(result);
 	} catch (e) {
 		await sendTelegramMessage(

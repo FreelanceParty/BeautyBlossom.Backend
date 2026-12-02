@@ -21,6 +21,7 @@ const FIELD_TYPES = {
 	images:            "string",
 	new:               "boolean",
 	sale:              "boolean",
+	christmasGlow:     "boolean",
 	category:          "string",
 	subCategory:       "string",
 	subSubCategory:    "string",
