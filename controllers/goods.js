@@ -424,7 +424,7 @@ const getById = async (req, res) => {
 		} else if (isValidObjectId(id)) {
 			result = await Goods.findById(id);
 		}
-		if (!result || (result.christmasGlow && isWholesaleViewer(req.user))) {
+		if (!result || (result.christmasGlow && isWholesaleViewer(req))) {
 			throw HttpError(404, "Not found");
 		}
 		res.json(result);
@@ -690,7 +690,7 @@ const search = async (req, res) => {
 			const result = await index.search(query, {
 				limit: Math.min(parseInt(limit) || 40, 200),
 			});
-			if (isWholesaleViewer(req.user)) {
+			if (isWholesaleViewer(req)) {
 				result.hits = result.hits.filter((hit) => !hit.christmasGlow);
 			}
 			return res.json(result);
