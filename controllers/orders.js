@@ -1,11 +1,13 @@
 const {ctrlWrapper} = require("../helpers");
 const sendTelegramMessage = require("../helpers/telegram");
 const ordersService = require("../services/orders/ordersService");
+const hugeprofit = require("../services/hugeprofit/ordersSync");
 
 const getAll = async (req, res) => {
 	try {
 		const {items, withMeta, meta, headers} = await ordersService.listOrders({
-			query: req.query,
+			query:   req.query,
+			withCrm: true,
 		});
 
 		res.set(headers);
@@ -146,6 +148,23 @@ const updateStatus = async (req, res) => {
 	}
 }
 
+const resendToCrm = async (req, res) => {
+	try {
+		const {id} = req.params;
+		const result = await hugeprofit.resendOrder(id);
+		res.json(result);
+	} catch (e) {
+		if (![404, 409].includes(e.status)) {
+			await sendTelegramMessage(
+				"Backend. controllers/orders/resendToCrm",
+				`Error: ${e.message}`
+			);
+		}
+		console.error(e);
+		throw e;
+	}
+}
+
 const deleteById = async (req, res) => {
 	try {
 		const {id} = req.params;
@@ -173,5 +192,6 @@ module.exports = {
 	updateById:    ctrlWrapper(updateById),
 	updateChecked: ctrlWrapper(updateChecked),
 	updateStatus:  ctrlWrapper(updateStatus),
+	resendToCrm:   ctrlWrapper(resendToCrm),
 	deleteById:    ctrlWrapper(deleteById),
 }

@@ -3,6 +3,7 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 
 const app = require("./app");
+const {startOrdersSync} = require("./services/hugeprofit/ordersSync");
 
 const { APP_ENV, DB_HOST, PORT = 5000 } = process.env;
 
@@ -14,6 +15,7 @@ mongoose.set("strictQuery", true);
 mongoose
   .connect(APP_ENV === 'local' ? 'mongodb://127.0.0.1:27017/beauty' : DB_HOST)
   .then(() => {
+    startOrdersSync();
     app.listen(PORT, () => {
       console.log(`Server running. Use our API on port: ${PORT}`);
     });

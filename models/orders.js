@@ -5,6 +5,24 @@ const normalizePhone = require("../helpers/normalizePhone");
 
 const statusList = ['Новий', 'Прийняте в роботу', 'Збирається', 'Зібрано', 'Відправлено', 'Відміна']
 
+const crmStatusList = ['pending', 'sent', 'error']
+
+const crmSchema = new Schema({
+	status:        {
+		type:     String,
+		enum:     crmStatusList,
+		required: true,
+	},
+	attempts:      {
+		type:    Number,
+		default: 0,
+	},
+	nextAttemptAt: Date,
+	sentAt:        Date,
+	orderId:       Number,
+	error:         String,
+}, {_id: false})
+
 const ordersSchema = new Schema({
 	owner:          {
 		type:     String,
@@ -86,6 +104,10 @@ const ordersSchema = new Schema({
 		select: false,
 		index:  {unique: true, sparse: true},
 	},
+	crm:            {
+		type:   crmSchema,
+		select: false,
+	},
 
 	orderedItems: [
 		{
@@ -126,6 +148,8 @@ const ordersSchema = new Schema({
 		},
 	],
 }, {versionKey: false, timestamps: true})
+
+ordersSchema.index({'crm.status': 1, 'crm.nextAttemptAt': 1}, {sparse: true})
 
 ordersSchema.post('save', handleMongooseError)
 // якщо при спробы сейв сталась помилка виконай цю мідлвар

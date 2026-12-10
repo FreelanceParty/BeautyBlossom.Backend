@@ -1,13 +1,18 @@
 const {HttpError} = require("../../helpers");
 
 const ordersRepository = require("../../repositories/ordersRepository");
+const countersRepository = require("../../repositories/countersRepository");
 const workerEmailsRepository = require("../../repositories/workerEmailsRepository");
 const {buildOrdersFilter} = require("./ordersFilterBuilder");
 
 const mailer = require("../../controllers/mailer");
 const sendTelegramMessage = require("../../helpers/telegram");
+const hugeprofit = require("../hugeprofit/ordersSync");
+const {isEnabled: isCrmEnabled} = require("../hugeprofit/client");
 
 const {escapeHtml, wrapWithBrandedLayout, getBrandedLogoAttachment} = require("../../helpers/emailTemplate");
+
+const ORDER_NUMBER_OFFSET = 100000;
 
 const sendOrderCreatedEmails = async (order) => {
 	const workerEmails = await workerEmailsRepository.findActiveByEvent("order_created");
@@ -257,7 +262,7 @@ const sendOrderCreatedEmails = async (order) => {
 	await Promise.allSettled(tasks);
 };
 
-const listOrders = async ({query, baseFilter = {}}) => {
+const listOrders = async ({query, baseFilter = {}, withCrm = false}) => {
 	const page = Math.max(1, Number(query.page) || 1);
 	const limit = Math.min(100, Math.max(1, Number(query.limit) || 16));
 	const skip = (page - 1) * limit;
@@ -267,7 +272,7 @@ const listOrders = async ({query, baseFilter = {}}) => {
 
 	const [total, items] = await Promise.all([
 		ordersRepository.count(filter),
-		ordersRepository.findPaginated(filter, {skip, limit}),
+		ordersRepository.findPaginated(filter, {skip, limit, withCrm}),
 	]);
 
 	const pages = Math.max(1, Math.ceil(total / limit));
@@ -284,6 +289,8 @@ const listOrders = async ({query, baseFilter = {}}) => {
 		},
 	};
 };
+
+const generateOrderNumber = async () => String(ORDER_NUMBER_OFFSET + await countersRepository.next("orderNumber"));
 
 const createOrder = async ({userId, body}) => {
 	const payload = {
@@ -303,7 +310,7 @@ const createOrder = async ({userId, body}) => {
 		apartment:      body.apartment,
 		isOptUser:      body.isOptUser,
 		isDropUser:     body.isDropUser,
-		orderNumber:    body.orderNumber,
+		orderNumber:    await generateOrderNumber(),
 		orderedItems:   body.orderedItems,
 	};
 
@@ -313,6 +320,10 @@ const createOrder = async ({userId, body}) => {
 
 	if (userId) {
 		payload.owner = userId;
+	}
+
+	if (isCrmEnabled()) {
+		payload.crm = {status: "pending", nextAttemptAt: new Date()};
 	}
 
 	let order;
@@ -335,6 +346,7 @@ const createOrder = async ({userId, body}) => {
 				`Error: ${e.message}`
 			);
 		});
+		hugeprofit.sendOrder(order._id).catch((e) => console.error("HugeProfit sendOrder:", e));
 	});
 
 	return order;

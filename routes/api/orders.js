@@ -19,6 +19,8 @@ router.put("/:id", authenticate, requireAdmin, isValidId, validateBody(schemas.a
 router.patch("/:id/checked", authenticate, requireAdmin, isValidId, validateBody(schemas.updateCheckedSchema), ctrl.updateChecked);
 router.patch("/:id/status", authenticate, requireAdmin, isValidId, validateBody(schemas.updateStatusSchema), ctrl.updateStatus);
 
+router.post("/:id/crm", authenticate, requireAdmin, isValidId, ctrl.resendToCrm);
+
 router.delete("/:id", authenticate, requireAdmin, isValidId, ctrl.deleteById);
 
 router.get("/:id", authenticate, requireAdmin, isValidId, ctrl.getById);
