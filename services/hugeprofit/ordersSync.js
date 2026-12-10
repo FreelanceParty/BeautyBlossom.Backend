@@ -23,10 +23,25 @@ const getNewStatusId = async () => {
 const isSameOrder = (crmOrder, order) =>
 	crmOrder.phone === order.number && Number(crmOrder.price) === Number(order.amount);
 
-const findMissingIds = async ({orderedItems}) => {
+const findCrmProductIds = async ({orderedItems}) => {
 	const ids = [...new Set(orderedItems.map(({productId}) => productId))];
-	const crmIds = await client.findProductIds(ids);
-	return ids.filter((id) => !crmIds.includes(id));
+	const existingIds = await client.findProductIds(ids);
+	const crmProductIds = new Map(existingIds.map((id) => [id, Number(id)]));
+
+	const unmatched = orderedItems.filter(({productId, code}) => !crmProductIds.has(productId) && code);
+	if (!unmatched.length) {
+		return crmProductIds;
+	}
+
+	const barcodes = [...new Set(unmatched.map(({code}) => code))];
+	const products = await client.findProductsByBarcodes(barcodes);
+	unmatched.forEach(({productId, code}) => {
+		const matches = products.filter(({barcode}) => barcode === code);
+		if (matches.length === 1) {
+			crmProductIds.set(productId, matches[0].id);
+		}
+	});
+	return crmProductIds;
 };
 
 const deliver = async (order) => {
@@ -41,8 +56,8 @@ const deliver = async (order) => {
 	}
 
 	const created = await client.createOrder(toCrmOrder(order, {
-		statusId:   await getNewStatusId(),
-		missingIds: await findMissingIds(order),
+		statusId:      await getNewStatusId(),
+		crmProductIds: await findCrmProductIds(order),
 	}));
 	return created.id;
 };

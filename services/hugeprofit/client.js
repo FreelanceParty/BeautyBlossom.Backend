@@ -2,6 +2,7 @@ const axios = require("axios");
 
 const BASE_URL = "https://crm.h-profit.com/bapi-v2";
 const TIMEOUT_MS = 10000;
+const MAX_BARCODES = 500;
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const PERMANENT_STATUSES = [400, 404, 409, 422];
 
@@ -61,6 +62,10 @@ const findProductIds = async (ids) => {
 	return products.map(({id}) => String(id));
 };
 
+const findProductsByBarcodes = (barcodes) => request("get", "/products", {
+	params: {barcode: barcodes.slice(0, MAX_BARCODES).join(","), limit: MAX_BARCODES},
+});
+
 const createOrder = (data) => request("post", "/orders", {data});
 
 module.exports = {
@@ -68,5 +73,6 @@ module.exports = {
 	getOrderStatuses,
 	findOrder,
 	findProductIds,
+	findProductsByBarcodes,
 	createOrder,
 };

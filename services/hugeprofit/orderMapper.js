@@ -44,7 +44,7 @@ const buildComment = (order) => {
 	], ". ");
 };
 
-const toCrmOrder = (order, {statusId, missingIds = []} = {}) => ({
+const toCrmOrder = (order, {statusId, crmProductIds = new Map()} = {}) => ({
 	order_id:      order.orderNumber,
 	first_name:    order.firstName,
 	last_name:     order.lastName,
@@ -65,7 +65,7 @@ const toCrmOrder = (order, {statusId, missingIds = []} = {}) => ({
 		id:               String(index + 1),
 		name:             item.name,
 		product_id:       item.productId,
-		...(!missingIds.includes(item.productId) && {local_product_id: Number(item.productId)}),
+		...(crmProductIds.has(item.productId) && {local_product_id: crmProductIds.get(item.productId)}),
 		quantity:         item.quantity,
 		price:            round(item.amount / item.quantity),
 		total:            item.amount,
