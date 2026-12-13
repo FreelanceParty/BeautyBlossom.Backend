@@ -66,6 +66,8 @@ const findProductsByBarcodes = (barcodes) => request("get", "/products", {
 	params: {barcode: barcodes.slice(0, MAX_BARCODES).join(","), limit: MAX_BARCODES},
 });
 
+const getOrder = (id) => request("get", `/orders/${id}`);
+
 const createOrder = (data) => request("post", "/orders", {data});
 
 module.exports = {
@@ -74,5 +76,6 @@ module.exports = {
 	findOrder,
 	findProductIds,
 	findProductsByBarcodes,
+	getOrder,
 	createOrder,
 };

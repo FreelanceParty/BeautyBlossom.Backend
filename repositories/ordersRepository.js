@@ -47,6 +47,30 @@ const requeueForCrm = (id) => {
 
 const findCrm = (id) => orders.findById(id).select("+crm");
 
+const findForStatusSync = ({since, limit}) => {
+	return orders
+		.find({
+			"crm.status":  "sent",
+			"crm.orderId": {$exists: true},
+			status:        {$ne: "Відправлено"},
+			createdAt:     {$gte: since},
+		})
+		.sort({"crm.checkedAt": 1})
+		.limit(limit)
+		.select("+crm");
+};
+
+const updateCrmStatus = (id, {checkedAt, lastStatus, status}) => {
+	const fields = {"crm.checkedAt": checkedAt};
+	if (lastStatus) {
+		fields["crm.lastStatus"] = lastStatus;
+	}
+	if (status) {
+		fields.status = status;
+	}
+	return orders.updateOne({_id: id}, {$set: fields}, {timestamps: Boolean(status)});
+};
+
 const updateCrm = (id, fields) => orders.updateOne({_id: id}, {$set: fields}, {timestamps: false});
 
 module.exports = {
@@ -63,4 +87,6 @@ module.exports = {
 	requeueForCrm,
 	findCrm,
 	updateCrm,
+	findForStatusSync,
+	updateCrmStatus,
 };

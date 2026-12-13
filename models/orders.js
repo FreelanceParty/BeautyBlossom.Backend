@@ -21,6 +21,8 @@ const crmSchema = new Schema({
 	sentAt:        Date,
 	orderId:       Number,
 	error:         String,
+	checkedAt:     Date,
+	lastStatus:    String,
 }, {_id: false})
 
 const ordersSchema = new Schema({

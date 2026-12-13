@@ -7,6 +7,7 @@ const client = require("./client");
 const {toCrmOrder} = require("./orderMapper");
 
 const NEW_STATUS_NAME = "новий";
+const NEW_SITE_STATUS = "Новий";
 const CLAIM_MINUTES = 2;
 const RETRY_MINUTES = [1, 2, 5, 15, 30, 60];
 const ALERT_ATTEMPT = 4;
@@ -55,8 +56,9 @@ const deliver = async (order) => {
 		return existing.id;
 	}
 
+	const statusId = await getNewStatusId();
 	const created = await client.createOrder(toCrmOrder(order, {
-		statusId:      await getNewStatusId(),
+		statusId,
 		crmProductIds: await findCrmProductIds(order),
 	}));
 	return created.id;
@@ -104,6 +106,7 @@ const sendOrder = async (id) => {
 		"crm.orderId": crmOrderId,
 		"crm.sentAt":  new Date(),
 		"crm.error":   null,
+		...(order.status === NEW_SITE_STATUS && {"crm.lastStatus": NEW_SITE_STATUS}),
 	});
 };
 
