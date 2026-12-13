@@ -290,6 +290,10 @@ const listOrders = async ({query, baseFilter = {}, withCrm = false}) => {
 	};
 };
 
+const SOURCE_FIELDS = ["utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "clickId", "app", "referrer", "landedAt"];
+
+const pickSource = (source) => Object.fromEntries(SOURCE_FIELDS.filter((field) => source[field]).map((field) => [field, source[field]]));
+
 const generateOrderNumber = async () => String(ORDER_NUMBER_OFFSET + await countersRepository.next("orderNumber"));
 
 const createOrder = async ({userId, body}) => {
@@ -316,6 +320,10 @@ const createOrder = async ({userId, body}) => {
 
 	if (body.idempotencyKey) {
 		payload.idempotencyKey = body.idempotencyKey;
+	}
+
+	if (body.source) {
+		payload.source = pickSource(body.source);
 	}
 
 	if (userId) {

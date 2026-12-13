@@ -34,7 +34,7 @@ const claimForCrm = (id, claimedUntil) => {
 		{_id: id, "crm.status": "pending", "crm.nextAttemptAt": {$lte: new Date()}},
 		{$inc: {"crm.attempts": 1}, $set: {"crm.nextAttemptAt": claimedUntil}},
 		{new: true, timestamps: false}
-	).select("+crm");
+	).select("+crm +source");
 };
 
 const requeueForCrm = (id) => {

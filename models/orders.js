@@ -25,6 +25,18 @@ const crmSchema = new Schema({
 	lastStatus:    String,
 }, {_id: false})
 
+const sourceSchema = new Schema({
+	utmSource:   String,
+	utmMedium:   String,
+	utmCampaign: String,
+	utmContent:  String,
+	utmTerm:     String,
+	clickId:     String,
+	app:         String,
+	referrer:    String,
+	landedAt:    Date,
+}, {_id: false})
+
 const ordersSchema = new Schema({
 	owner:          {
 		type:     String,
@@ -110,6 +122,10 @@ const ordersSchema = new Schema({
 		type:   crmSchema,
 		select: false,
 	},
+	source:         {
+		type:   sourceSchema,
+		select: false,
+	},
 
 	orderedItems: [
 		{
@@ -190,6 +206,17 @@ const addSchema = Joi.object({
 	isDropUser:     Joi.boolean(),
 	orderNumber:    Joi.string(),
 	idempotencyKey: Joi.string().guid({version: "uuidv4"}),
+	source:         Joi.object({
+		utmSource:   Joi.string().max(500).allow(''),
+		utmMedium:   Joi.string().max(500).allow(''),
+		utmCampaign: Joi.string().max(500).allow(''),
+		utmContent:  Joi.string().max(500).allow(''),
+		utmTerm:     Joi.string().max(500).allow(''),
+		clickId:     Joi.string().max(50).allow(''),
+		app:         Joi.string().max(50).allow(''),
+		referrer:    Joi.string().max(500).allow(''),
+		landedAt:    Joi.date().iso(),
+	}).unknown(true),
 	orderedItems:   Joi.array().items(Joi.object({
 		productId: Joi.number().required(),
 		name:      Joi.string().required(),

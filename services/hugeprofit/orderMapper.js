@@ -33,12 +33,89 @@ const buildAddress = (order) => {
 	};
 };
 
+const SOURCE_NAMES = {
+	google:    "Google",
+	facebook:  "Facebook",
+	fb:        "Facebook",
+	instagram: "Instagram",
+	ig:        "Instagram",
+	tiktok:    "TikTok",
+	telegram:  "Telegram",
+	youtube:   "YouTube",
+	viber:     "Viber",
+	bing:      "Bing",
+};
+const APP_NAMES = {instagram: "Instagram", facebook: "Facebook"};
+const PAID_MEDIUM = /^(cpc|ppc|cpm|cpa|paid.*|display|ads?)$/i;
+const REFERRERS = [
+	[/(^|\.)google\./, "Google, пошук"],
+	[/(^|\.)bing\.com$/, "Bing, пошук"],
+	[/(^|\.)instagram\.com$/, "Instagram"],
+	[/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, "Facebook"],
+	[/(^|\.)(t\.me|telegram\.org)$/, "Telegram"],
+	[/(^|\.)(youtube\.com|youtu\.be)$/, "YouTube"],
+	[/(^|\.)tiktok\.com$/, "TikTok"],
+];
+
+const describeReferrer = (host) => {
+	const match = REFERRERS.find(([pattern]) => pattern.test(host));
+	return match ? match[1] : host.replace(/^www\./, "");
+};
+
+const describeUtm = (source) => {
+	const utmSource = clean(source.utmSource);
+	const medium = clean(source.utmMedium);
+	const campaign = clean(source.utmCampaign);
+	const name = SOURCE_NAMES[utmSource.toLowerCase()] || utmSource;
+	const isPaid = PAID_MEDIUM.test(medium) || Boolean(source.clickId);
+
+	if (campaign) {
+		return `${name}, ${isPaid ? "реклама" : "кампанія"} «${campaign}»`;
+	}
+	if (isPaid) {
+		return `${name}, реклама`;
+	}
+	return medium ? `${name} (${medium})` : name;
+};
+
+const describeSource = (source = {}) => {
+	if (clean(source.utmSource)) {
+		return describeUtm(source);
+	}
+	if (source.clickId === "google") {
+		return "Google, реклама";
+	}
+	if (APP_NAMES[source.app]) {
+		return APP_NAMES[source.app];
+	}
+	const referrer = clean(source.referrer);
+	if (source.clickId === "meta") {
+		const name = referrer && describeReferrer(referrer);
+		return Object.values(APP_NAMES).includes(name) ? name : "Facebook або Instagram";
+	}
+	if (referrer) {
+		return describeReferrer(referrer);
+	}
+	return "Прямий захід";
+};
+
+const buildUtm = (source) => {
+	const utm = {
+		utm_source:   clean(source?.utmSource),
+		utm_medium:   clean(source?.utmMedium),
+		utm_campaign: clean(source?.utmCampaign),
+		utm_content:  clean(source?.utmContent),
+		utm_term:     clean(source?.utmTerm),
+	};
+	return utm.utm_source ? Object.fromEntries(Object.entries(utm).filter(([, value]) => value)) : null;
+};
+
 const buildComment = (order) => {
 	const comments = clean(order.comments);
 
 	return joinFilled([
-		getCustomerType(order),
-		clean(order.deliveryMethod),
+		`Джерело: ${describeSource(order.source ?? undefined)}`,
+		joinFilled([getCustomerType(order), clean(order.deliveryMethod)], " · "),
 		`Отримувач: ${order.firstName} ${order.lastName}, ${order.number}`,
 		comments && `Коментар: ${comments}`,
 	], ". ");
@@ -60,6 +137,7 @@ const toCrmOrder = (order, {statusId, crmProductIds = new Map()} = {}) => ({
 		order_text:   order.orderNumber,
 		payment_type: order.paymentMethod,
 		comment:      buildComment(order),
+		...(buildUtm(order.source) && {utm: buildUtm(order.source)}),
 	},
 	items:         order.orderedItems.map((item, index) => ({
 		id:               String(index + 1),
@@ -73,4 +151,4 @@ const toCrmOrder = (order, {statusId, crmProductIds = new Map()} = {}) => ({
 	})),
 });
 
-module.exports = {toCrmOrder};
+module.exports = {toCrmOrder, describeSource};
