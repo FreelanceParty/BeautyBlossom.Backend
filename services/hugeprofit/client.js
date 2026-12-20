@@ -44,10 +44,28 @@ const cached = (load) => {
 
 const getIntegrationId = cached(async () => (await request("get", "/me")).integration_id);
 
-const getOrderStatuses = cached(async () => {
+const getAllOrderStatuses = cached(async () => {
 	const {order_statuses: statuses = []} = await request("get", "/reference", {params: {types: "order_statuses"}});
-	return statuses.filter(({integration_id: integrationId}) => integrationId === null);
+	return statuses;
 });
+
+const DEFAULT_NEW_STATUS_NAME = "Новий";
+
+const normalizeName = (name) => String(name ?? "").trim().toLowerCase();
+
+const getNewStatusName = () => process.env.HUGEPROFIT_NEW_STATUS_NAME?.trim() || DEFAULT_NEW_STATUS_NAME;
+
+const isNewOrderStatus = ({name}) => normalizeName(name) === normalizeName(getNewStatusName());
+
+const getOrderStatuses = async () => {
+	const integrationId = await getIntegrationId();
+	const statuses = await getAllOrderStatuses();
+	const isOwn = (status) => status.integration_id === integrationId;
+	return [
+		...statuses.filter(isOwn),
+		...statuses.filter((status) => status.integration_id === null),
+	];
+};
 
 const findOrder = async (orderNumber) => {
 	const integrationId = await getIntegrationId();
@@ -72,6 +90,10 @@ const createOrder = (data) => request("post", "/orders", {data});
 
 module.exports = {
 	isEnabled,
+	getIntegrationId,
+	getNewStatusName,
+	isNewOrderStatus,
+	getAllOrderStatuses,
 	getOrderStatuses,
 	findOrder,
 	findProductIds,

@@ -9,10 +9,6 @@ const ORDER_STATUSES = {
 	cancelled:  "Відміна",
 };
 
-const CUSTOM_ORDER_STATUSES = {
-	"новий": "Новий",
-};
-
 const SALE_STATUSES = {
 	"reserve_sale":  "Збирається",
 	"saled":         "Відправлено",
@@ -36,7 +32,7 @@ const toSiteStatus = async (crmOrder) => {
 
 	const statuses = await client.getOrderStatuses();
 	const custom = statuses.find(({id}) => String(id) === status);
-	return custom && CUSTOM_ORDER_STATUSES[String(custom.name).trim().toLowerCase()];
+	return custom && client.isNewOrderStatus(custom) ? "Новий" : undefined;
 };
 
 const syncOrderStatus = async (order) => {

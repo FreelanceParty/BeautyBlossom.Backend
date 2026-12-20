@@ -6,7 +6,6 @@ const sendTelegramMessage = require("../../helpers/telegram");
 const client = require("./client");
 const {toCrmOrder} = require("./orderMapper");
 
-const NEW_STATUS_NAME = "новий";
 const NEW_SITE_STATUS = "Новий";
 const CLAIM_MINUTES = 2;
 const RETRY_MINUTES = [1, 2, 5, 15, 30, 60];
@@ -16,9 +15,29 @@ const BATCH_SIZE = 20;
 
 const minutesFromNow = (minutes) => new Date(Date.now() + minutes * 60 * 1000);
 
+let isMissingStatusReported = false;
+
+const reportMissingStatus = async () => {
+	if (isMissingStatusReported) {
+		return;
+	}
+	isMissingStatusReported = true;
+	const integrationId = await client.getIntegrationId();
+	const candidates = (await client.getAllOrderStatuses())
+		.filter(client.isNewOrderStatus)
+		.map((status) => `${status.id} (integration_id: ${status.integration_id})`);
+	await sendTelegramMessage(
+		"Backend. HugeProfit",
+		`Статус «${client.getNewStatusName()}» для інтеграції ${integrationId} не знайдено (потрібен загальний або цієї інтеграції), замовлення створюються зі статусом CRM за замовчуванням. Знайдені з такою назвою: ${candidates.join(", ") || "немає"}`
+	);
+};
+
 const getNewStatusId = async () => {
-	const statuses = await client.getOrderStatuses();
-	return statuses.find(({name}) => String(name).trim().toLowerCase() === NEW_STATUS_NAME)?.id;
+	const statusId = (await client.getOrderStatuses()).find(client.isNewOrderStatus)?.id;
+	if (!statusId) {
+		await reportMissingStatus();
+	}
+	return statusId;
 };
 
 const isSameOrder = (crmOrder, order) =>
