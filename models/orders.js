@@ -35,6 +35,7 @@ const sourceSchema = new Schema({
 	app:         String,
 	referrer:    String,
 	landedAt:    Date,
+	landingProductId: String,
 }, {_id: false})
 
 const ordersSchema = new Schema({
@@ -216,6 +217,7 @@ const addSchema = Joi.object({
 		app:         Joi.string().max(50).allow(''),
 		referrer:    Joi.string().max(500).allow(''),
 		landedAt:    Joi.date().iso(),
+		landingProductId: Joi.string().max(50).allow(''),
 	}).unknown(true),
 	orderedItems:   Joi.array().items(Joi.object({
 		productId: Joi.number().required(),

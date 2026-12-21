@@ -103,25 +103,29 @@ const buildUtm = (source) => {
 	const utm = {
 		utm_source:   clean(source?.utmSource),
 		utm_medium:   clean(source?.utmMedium),
-		utm_campaign: clean(source?.utmCampaign),
 		utm_content:  clean(source?.utmContent),
 		utm_term:     clean(source?.utmTerm),
+		utm_campaign: clean(source?.utmCampaign),
 	};
 	return utm.utm_source ? Object.fromEntries(Object.entries(utm).filter(([, value]) => value)) : null;
 };
 
-const buildComment = (order) => {
+const buildComment = (order, sourceProduct) => {
 	const comments = clean(order.comments);
+	const utm = buildUtm(order.source);
+	const tag = utm && {...utm, ...(sourceProduct && {product_id: sourceProduct.id})};
 
 	return joinFilled([
-		`Джерело: ${describeSource(order.source ?? undefined)}`,
+		`Джерело: ${describeSource(order.source ?? undefined)}` +
+			(sourceProduct ? `, товар: ${sourceProduct.name} (${sourceProduct.id})` : ""),
 		joinFilled([getCustomerType(order), clean(order.deliveryMethod)], " · "),
 		`Отримувач: ${order.firstName} ${order.lastName}, ${order.number}`,
 		comments && `Коментар: ${comments}`,
+		tag && `Мітка: ${Object.entries(tag).map(([key, value]) => `${key}=${value}`).join("&")}`,
 	], ". ");
 };
 
-const toCrmOrder = (order, {statusId, crmProductIds = new Map()} = {}) => ({
+const toCrmOrder = (order, {statusId, crmProductIds = new Map(), sourceProduct} = {}) => ({
 	order_id:      order.orderNumber,
 	first_name:    order.firstName,
 	last_name:     order.lastName,
@@ -136,7 +140,7 @@ const toCrmOrder = (order, {statusId, crmProductIds = new Map()} = {}) => ({
 	info:          {
 		order_text:   order.orderNumber,
 		payment_type: order.paymentMethod,
-		comment:      buildComment(order),
+		comment:      buildComment(order, sourceProduct),
 		...(buildUtm(order.source) && {utm: buildUtm(order.source)}),
 	},
 	items:         order.orderedItems.map((item, index) => ({

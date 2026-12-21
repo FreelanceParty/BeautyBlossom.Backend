@@ -1,6 +1,7 @@
 const cron = require("node-cron");
 
 const ordersRepository = require("../../repositories/ordersRepository");
+const goodsRepository = require("../../repositories/goodsRepository");
 const {HttpError} = require("../../helpers");
 const sendTelegramMessage = require("../../helpers/telegram");
 const client = require("./client");
@@ -64,6 +65,16 @@ const findCrmProductIds = async ({orderedItems}) => {
 	return crmProductIds;
 };
 
+const findSourceProduct = async (source) => {
+	try {
+		const landing = source?.landingProductId && await goodsRepository.findBySiteOrFeedId(source.landingProductId);
+		return landing || (source?.utmContent && await goodsRepository.findBySiteOrFeedId(source.utmContent)) || null;
+	} catch (e) {
+		console.error(e);
+		return null;
+	}
+};
+
 const deliver = async (order) => {
 	const existing = await client.findOrder(order.orderNumber);
 	if (existing) {
@@ -79,6 +90,7 @@ const deliver = async (order) => {
 	const created = await client.createOrder(toCrmOrder(order, {
 		statusId,
 		crmProductIds: await findCrmProductIds(order),
+		sourceProduct: await findSourceProduct(order.source),
 	}));
 	return created.id;
 };

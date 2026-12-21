@@ -290,7 +290,7 @@ const listOrders = async ({query, baseFilter = {}, withCrm = false}) => {
 	};
 };
 
-const SOURCE_FIELDS = ["utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "clickId", "app", "referrer", "landedAt"];
+const SOURCE_FIELDS = ["utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "clickId", "app", "referrer", "landedAt", "landingProductId"];
 
 const pickSource = (source) => Object.fromEntries(SOURCE_FIELDS.filter((field) => source[field]).map((field) => [field, source[field]]));
 
