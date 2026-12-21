@@ -36,6 +36,8 @@ const sourceSchema = new Schema({
 	referrer:    String,
 	landedAt:    Date,
 	landingProductId: String,
+	productId:   Number,
+	productName: String,
 }, {_id: false})
 
 const ordersSchema = new Schema({
@@ -207,18 +209,7 @@ const addSchema = Joi.object({
 	isDropUser:     Joi.boolean(),
 	orderNumber:    Joi.string(),
 	idempotencyKey: Joi.string().guid({version: "uuidv4"}),
-	source:         Joi.object({
-		utmSource:   Joi.string().max(500).allow(''),
-		utmMedium:   Joi.string().max(500).allow(''),
-		utmCampaign: Joi.string().max(500).allow(''),
-		utmContent:  Joi.string().max(500).allow(''),
-		utmTerm:     Joi.string().max(500).allow(''),
-		clickId:     Joi.string().max(50).allow(''),
-		app:         Joi.string().max(50).allow(''),
-		referrer:    Joi.string().max(500).allow(''),
-		landedAt:    Joi.date().iso(),
-		landingProductId: Joi.string().max(50).allow(''),
-	}).unknown(true),
+	source:         Joi.any(),
 	orderedItems:   Joi.array().items(Joi.object({
 		productId: Joi.number().required(),
 		name:      Joi.string().required(),

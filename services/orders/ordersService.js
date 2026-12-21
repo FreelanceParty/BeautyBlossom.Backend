@@ -1,6 +1,7 @@
 const {HttpError} = require("../../helpers");
 
 const ordersRepository = require("../../repositories/ordersRepository");
+const findSourceProduct = require("./findSourceProduct");
 const countersRepository = require("../../repositories/countersRepository");
 const workerEmailsRepository = require("../../repositories/workerEmailsRepository");
 const {buildOrdersFilter} = require("./ordersFilterBuilder");
@@ -290,9 +291,23 @@ const listOrders = async ({query, baseFilter = {}, withCrm = false}) => {
 	};
 };
 
-const SOURCE_FIELDS = ["utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "clickId", "app", "referrer", "landedAt", "landingProductId"];
+const SOURCE_FIELDS = ["utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "clickId", "app", "referrer", "landingProductId"];
+const SOURCE_MAX_LENGTH = 500;
 
-const pickSource = (source) => Object.fromEntries(SOURCE_FIELDS.filter((field) => source[field]).map((field) => [field, source[field]]));
+const pickSource = (source) => {
+	const picked = {};
+	SOURCE_FIELDS.forEach((field) => {
+		const value = source?.[field];
+		if (typeof value === "string" && value.trim()) {
+			picked[field] = value.trim().slice(0, SOURCE_MAX_LENGTH);
+		}
+	});
+	const landedAt = new Date(source?.landedAt);
+	if (source?.landedAt && !Number.isNaN(landedAt.getTime())) {
+		picked.landedAt = landedAt;
+	}
+	return picked;
+};
 
 const generateOrderNumber = async () => String(ORDER_NUMBER_OFFSET + await countersRepository.next("orderNumber"));
 
@@ -323,7 +338,8 @@ const createOrder = async ({userId, body}) => {
 	}
 
 	if (body.source) {
-		payload.source = pickSource(body.source);
+		const source = pickSource(body.source);
+		payload.source = {...source, ...await findSourceProduct(source)};
 	}
 
 	if (userId) {
